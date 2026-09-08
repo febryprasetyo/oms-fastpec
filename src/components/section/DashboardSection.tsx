@@ -67,26 +67,33 @@ export default function DashboardSection({ cookie }: Props) {
     ? detailQuery.data.data
     : [];
 
-  const filteredStations = stationData.filter((item: any) => {
-    // Normalize status to lowercase for comparison
-    const itemStatus = (item.status || "").toLowerCase();
-    const isOnline = itemStatus === "hidup";
-    const isOffline = itemStatus === "mati";
-    
-    // Filter by status
-    if (filter === "online" && !isOnline) return false;
-    if (filter === "offline" && !isOffline) return false;
-    
-    // Filter by search query
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      const matchName = (item.nama_stasiun || "").toLowerCase().includes(query);
-      const matchId = (item.id_mesin || "").toLowerCase().includes(query);
-      if (!matchName && !matchId) return false;
-    }
-    
-    return true;
-  });
+  const filteredStations = stationData
+    .filter((item: any) => {
+      // Normalize status to lowercase for comparison
+      const itemStatus = (item.status || "").toLowerCase();
+      const isOnline = itemStatus === "hidup";
+      const isOffline = itemStatus === "mati";
+      
+      // Filter by status
+      if (filter === "online" && !isOnline) return false;
+      if (filter === "offline" && !isOffline) return false;
+      
+      // Filter by search query
+      if (searchQuery.trim()) {
+        const query = searchQuery.toLowerCase();
+        const matchName = (item.nama_stasiun || "").toLowerCase().includes(query);
+        const matchId = (item.id_mesin || "").toLowerCase().includes(query);
+        if (!matchName && !matchId) return false;
+      }
+      
+      return true;
+    })
+    .sort((a: any, b: any) => {
+      return (a.nama_stasiun || "").localeCompare(b.nama_stasiun || "", "id", {
+        numeric: true,
+        sensitivity: "base",
+      });
+    });
 
   // Statistics
   const totalStations = (detailQuery?.data as any)?.total ?? 0;

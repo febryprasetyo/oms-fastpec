@@ -22,6 +22,7 @@ import {
   deletePengajuanListrik,
 } from "@/services/api/pengajuan";
 import ActionModal from "./ActionModal";
+import ResetPasswordModal from "./ResetPasswordModal";
 import { useAuthStore } from "@/services/store";
 
 type props = {
@@ -79,12 +80,13 @@ export default function ActionButton({ action, data, type }: props) {
   };
 
   return (
-    <div className="flex gap-3">
+    <div className="flex gap-2 items-center">
+      {type === "user" && <ResetPasswordModal user={data as UserTableData} />}
       <ActionModal action={action} data={data} type={type} />
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button size="icon" variant="destructive" aria-label="Delete Button">
-            <Trash size={20} />
+          <Button size="icon" variant="destructive" className="h-8 w-8 rounded-lg" aria-label="Delete Button">
+            <Trash size={16} />
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>

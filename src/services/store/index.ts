@@ -42,6 +42,22 @@ export const useAuthStore = create<TAuthStore>()(
         set(() => ({ user: null }));
         deleteCookie("token");
       },
+      setUserPasswordChanged: () => {
+        set((state) => {
+          if (state.user && state.user.user_data) {
+            return {
+              user: {
+                ...state.user,
+                user_data: {
+                  ...state.user.user_data,
+                  must_change_password: false,
+                },
+              },
+            };
+          }
+          return state;
+        });
+      },
     }),
 
     {

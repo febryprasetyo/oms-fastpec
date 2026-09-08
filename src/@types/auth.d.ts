@@ -7,6 +7,7 @@ interface UserData {
   is_active: boolean;
   role_id: string;
   role_name: string;
+  must_change_password?: boolean;
 }
 
 interface Token {
