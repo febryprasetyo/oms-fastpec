@@ -57,7 +57,7 @@ export const rabToFormValues = (rab?: Rab): RabFormValues => ({
   tax_percent: rab?.tax_percent ?? 11,
   rounding_unit: String(rab?.rounding_unit ?? 0),
   location_count: rab?.location_count ?? 1,
-  company: rab?.company ?? "cmc",
+  company: rab?.company ?? "lbl",
   document_type: rab?.document_type ?? "rab",
   letter_no: rab?.letter_no ?? "",
   letter_subject: rab?.letter_subject ?? "",
