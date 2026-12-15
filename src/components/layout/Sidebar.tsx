@@ -15,6 +15,7 @@ import {
   ClipboardList,
   ClipboardCheck,
   Bell,
+  Calculator,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -147,6 +148,7 @@ export default function Sidebar() {
                   {/* <MenuItem to="/billing" label="Billing" Icon={Receipt} /> */}
                   <MenuItem to="/reports" label="Laporan" Icon={ClipboardList} />
                   <MenuItem to="/calibration" label="Calibration Report" Icon={ClipboardCheck} />
+                  <MenuItem to="/rab" label="RAB" Icon={Calculator} />
                   <MenuItem to="/maintenance" label="Maintenance" Icon={Settings} />
                 </div>
               </div>
