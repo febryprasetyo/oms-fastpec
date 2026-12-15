@@ -25,6 +25,7 @@ import {
   todayInputValue,
 } from "@/lib/rab-format";
 import { cn } from "@/lib/utils";
+import { RabBaCard, RabDocumentCard } from "@/components/features/rab/RabDocumentCards";
 import { RabFormSchema, type RabFormOutput, type RabFormValues } from "@/schemas/rab.schema";
 import { RAB_ROUNDING_UNITS, RAB_WORK_TYPES, type Rab, type RabCategory, type RabMasterItem, type RabPayload } from "@/types/rab";
 
@@ -56,6 +57,27 @@ export const rabToFormValues = (rab?: Rab): RabFormValues => ({
   tax_percent: rab?.tax_percent ?? 11,
   rounding_unit: String(rab?.rounding_unit ?? 0),
   location_count: rab?.location_count ?? 1,
+  company: rab?.company ?? "cmc",
+  document_type: rab?.document_type ?? "rab",
+  letter_no: rab?.letter_no ?? "",
+  letter_subject: rab?.letter_subject ?? "",
+  recipient: rab?.recipient ?? "",
+  letter_place: rab?.letter_place ?? "",
+  letter_intro: rab?.letter_intro ?? "",
+  letter_terms: rab?.letter_terms ?? "",
+  report_id: rab?.report_id ? String(rab.report_id) : "",
+  ba_enabled: rab?.ba_enabled ?? false,
+  ba_no: rab?.ba_no ?? "",
+  ba_date: rab?.ba_date?.slice(0, 10) ?? "",
+  ba_station_name: rab?.ba_station_name ?? "",
+  ba_location: rab?.ba_location ?? "",
+  ba_damages: (rab?.ba_damages ?? []).map((damage) => ({
+    equipment: damage.equipment ?? "",
+    tool_name: damage.tool_name ?? "",
+    status: damage.status ?? "",
+  })),
+  ba_chronology: rab?.ba_chronology ?? "",
+  ba_impact: rab?.ba_impact ?? "",
   sections: rab?.items?.length
     ? groupRabItemsBySection(rab.items).map((group) => ({
         title: group.title,
@@ -86,6 +108,25 @@ export const formValuesToPayload = (values: RabFormOutput): RabPayload => ({
   tax_percent: values.tax_percent,
   rounding_unit: Number(values.rounding_unit) || 0,
   location_count: values.location_count,
+  company: values.company,
+  document_type: values.document_type,
+  letter_no: nullable(values.letter_no),
+  letter_subject: nullable(values.letter_subject),
+  recipient: nullable(values.recipient),
+  letter_place: nullable(values.letter_place),
+  letter_intro: nullable(values.letter_intro),
+  letter_terms: nullable(values.letter_terms),
+  report_id: values.report_id ? Number(values.report_id) : null,
+  ba_enabled: values.ba_enabled,
+  ba_no: values.ba_enabled ? nullable(values.ba_no) : null,
+  ba_date: values.ba_enabled && values.ba_date ? values.ba_date : null,
+  ba_station_name: values.ba_enabled ? nullable(values.ba_station_name) : null,
+  ba_location: values.ba_enabled ? nullable(values.ba_location) : null,
+  ba_damages: values.ba_enabled
+    ? values.ba_damages.map((damage) => ({ equipment: damage.equipment.trim(), tool_name: damage.tool_name.trim(), status: damage.status.trim() }))
+    : null,
+  ba_chronology: values.ba_enabled ? nullable(values.ba_chronology) : null,
+  ba_impact: values.ba_enabled ? nullable(values.ba_impact) : null,
   items: values.sections.flatMap((section) =>
     section.items.map((item) => ({
       master_item_id: item.master_item_id,
@@ -114,7 +155,7 @@ export function RabForm({ initial, submitLabel, isPending, onSubmit, onCancel }:
     resolver: zodResolver(RabFormSchema),
     defaultValues: rabToFormValues(initial),
   });
-  const { control, register, handleSubmit, setValue, formState } = form;
+  const { control, register, handleSubmit, setValue, getValues, formState } = form;
   const { errors } = formState;
   const { fields: sectionFields, append: appendSection, remove: removeSection } = useFieldArray({ control, name: "sections" });
   const { data: stations = [] } = useStations();
@@ -191,6 +232,8 @@ export function RabForm({ initial, submitLabel, isPending, onSubmit, onCancel }:
         </CardContent>
       </Card>
 
+      <RabDocumentCard control={control} register={register} setValue={setValue} getValues={getValues} errors={errors} />
+
       {sectionFields.map((field, sectionIndex) => (
         <SectionCard
           key={field.id}
@@ -210,6 +253,8 @@ export function RabForm({ initial, submitLabel, isPending, onSubmit, onCancel }:
         </Button>
         {sectionsError && <p className="text-xs font-medium text-red-600">{sectionsError}</p>}
       </div>
+
+      <RabBaCard control={control} register={register} setValue={setValue} getValues={getValues} errors={errors} stations={stations} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card className="overflow-hidden rounded-xl border border-slate-200 shadow-xs">

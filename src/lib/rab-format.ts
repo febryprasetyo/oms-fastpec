@@ -1,4 +1,4 @@
-import type { RabCategory, RabStatus, RabWorkType } from "@/types/rab";
+import type { RabCategory, RabCompany, RabDocumentType, RabStatus, RabWorkType } from "@/types/rab";
 
 export const RAB_CATEGORY_LABELS: Record<RabCategory, string> = {
   material: "Material / Peralatan",
@@ -108,3 +108,42 @@ export function calculateRabTotals(
   const final_total = roundMoney(rounded_total * Math.max(1, Math.floor(Number(locationCount) || 1)));
   return { subtotal, overhead_amount, tax_amount, grand_total, rounded_total, final_total };
 }
+
+export const RAB_COMPANY_LABELS: Record<RabCompany, string> = {
+  cmc: "PT. Cahaya Mas Cemerlang (CMC)",
+  lbl: "PT. Laut Bumi Langit (LBL)",
+};
+
+export const RAB_COMPANY_SHORT_LABELS: Record<RabCompany, string> = {
+  cmc: "CMC",
+  lbl: "Laut Bumi Langit",
+};
+
+const RAB_COMPANY_NAMES: Record<RabCompany, string> = {
+  cmc: "PT. CAHAYA MAS CEMERLANG",
+  lbl: "PT. LAUT BUMI LANGIT",
+};
+
+export const RAB_DOCUMENT_TYPE_LABELS: Record<RabDocumentType, string> = {
+  rab: "RAB (Rencana Anggaran Biaya)",
+  penawaran: "Surat Penawaran Harga",
+};
+
+export const RAB_DOCUMENT_TYPE_SHORT_LABELS: Record<RabDocumentType, string> = {
+  rab: "RAB",
+  penawaran: "Penawaran",
+};
+
+/** Sama dengan default backend (rabCompanies.ts). */
+export const defaultLetterIntro = (company: RabCompany) =>
+  `Menindaklanjuti kebutuhan akan pemeliharaan, maka perkenankan kami ${RAB_COMPANY_NAMES[company]} memberikan informasi harga sebagai berikut:`;
+
+export const DEFAULT_LETTER_TERMS = [
+  "Harga sudah termasuk PPN 11%",
+  "Harga dapat berubah sesuai dengan kondisi di lapangan",
+  "Harga hanya berlaku untuk item yang tertulis",
+  "Harga penawaran tersebut berlaku selama 1 bulan sejak surat penawaran terbit",
+  "Harga belum termasuk ongkir",
+].join("\n");
+
+export const DEFAULT_LETTER_SUBJECT = "Surat Penawaran Harga";

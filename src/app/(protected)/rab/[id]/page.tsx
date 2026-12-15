@@ -10,8 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RabStatusBadge } from "@/components/features/rab/RabStatusBadge";
 import { RejectRabDialog } from "@/components/features/rab/RejectRabDialog";
+import { RabPhotosCard } from "@/components/features/rab/RabPhotosCard";
 import { useApproveRab, useDeleteRab, useDuplicateRab, useRab, useRabAuth, useRejectRab, useSubmitRab } from "@/hook/useRab";
-import { RAB_WORK_TYPE_LABELS, formatRabDate, formatRabNumber, formatRupiah, groupRabItemsBySection, sectionLetter } from "@/lib/rab-format";
+import {
+  RAB_COMPANY_LABELS,
+  RAB_DOCUMENT_TYPE_LABELS,
+  RAB_DOCUMENT_TYPE_SHORT_LABELS,
+  RAB_WORK_TYPE_LABELS,
+  formatRabDate, formatRabNumber, formatRupiah, groupRabItemsBySection, sectionLetter } from "@/lib/rab-format";
 import { rabService } from "@/services/api/rab";
 
 export default function RabDetailPage() {
@@ -48,7 +54,8 @@ export default function RabDetailPage() {
     setDownloading(true);
     try {
       const pdf = await rabService.downloadPdf(rab.id, token);
-      saveAs(pdf, `RAB_${rab.rab_no.replace(/[^A-Za-z0-9]+/g, "-")}.pdf`);
+      const prefix = rab.document_type === "penawaran" ? "Penawaran" : "RAB";
+      saveAs(pdf, `${prefix}_${rab.rab_no.replace(/[^A-Za-z0-9]+/g, "-")}.pdf`);
     } catch {
       /* interceptor shows the backend message */
     } finally {
@@ -67,6 +74,10 @@ export default function RabDetailPage() {
           <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
             <span className="font-mono font-semibold text-slate-700">{rab.rab_no}</span>
             <RabStatusBadge status={rab.status} />
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+              {RAB_DOCUMENT_TYPE_SHORT_LABELS[rab.document_type]} · {rab.company.toUpperCase()}
+            </span>
+            {rab.ba_enabled && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">+ Berita Acara</span>}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -158,6 +169,8 @@ export default function RabDetailPage() {
 
       <Card className="overflow-hidden rounded-xl border border-slate-200 shadow-xs">
         <CardContent className="grid grid-cols-1 gap-x-8 gap-y-3 p-4 text-sm sm:grid-cols-2 sm:p-5">
+          <Info label="Jenis Dokumen" value={RAB_DOCUMENT_TYPE_LABELS[rab.document_type]} />
+          <Info label="Penerbit" value={RAB_COMPANY_LABELS[rab.company]} />
           <Info label="Jenis Pekerjaan" value={RAB_WORK_TYPE_LABELS[rab.work_type]} />
           <Info label="Tanggal" value={formatRabDate(rab.rab_date)} />
           <Info label="Klien / Instansi" value={rab.client_name} />
@@ -169,6 +182,54 @@ export default function RabDetailPage() {
           )}
         </CardContent>
       </Card>
+
+      {rab.document_type === "penawaran" && (
+        <Card className="overflow-hidden rounded-xl border border-slate-200 shadow-xs">
+          <CardHeader className="border-b bg-slate-50/80 px-4 py-3 sm:px-5">
+            <CardTitle className="text-sm font-bold text-slate-800">Surat Penawaran</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-x-8 gap-y-3 p-4 text-sm sm:grid-cols-2 sm:p-5">
+            <Info label="No. Surat" value={rab.letter_no} />
+            <Info label="Perihal" value={rab.letter_subject} />
+            <Info label="Kepada Yth" value={rab.recipient} />
+            <Info label="Tempat" value={rab.letter_place} />
+            <Info label="Pembuka" value={rab.letter_intro} />
+            <Info label="Catatan" value={rab.letter_terms} />
+          </CardContent>
+        </Card>
+      )}
+
+      {rab.ba_enabled && (
+        <Card className="overflow-hidden rounded-xl border border-slate-200 shadow-xs">
+          <CardHeader className="border-b bg-slate-50/80 px-4 py-3 sm:px-5">
+            <CardTitle className="text-sm font-bold text-slate-800">Berita Acara Kerusakan</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 p-4 text-sm sm:p-5">
+            <div className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+              <Info label="No. BA" value={rab.ba_no} />
+              <Info label="Tanggal BA" value={formatRabDate(rab.ba_date)} />
+              <Info label="Nama Stasiun" value={rab.ba_station_name} />
+              <Info label="Lokasi" value={rab.ba_location} />
+              {rab.report_id && <Info label="Laporan" value={`#${rab.report_id}`} />}
+            </div>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
+                <tr><th className="px-3 py-2">Jenis Peralatan</th><th className="px-3 py-2">Nama Alat</th><th className="px-3 py-2">Status Kerusakan</th></tr>
+              </thead>
+              <tbody>
+                {(rab.ba_damages ?? []).map((damage, index) => (
+                  <tr key={index} className="border-t"><td className="px-3 py-2">{damage.equipment}</td><td className="px-3 py-2">{damage.tool_name || "-"}</td><td className="px-3 py-2">{damage.status || "-"}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+              <Info label="Kronologi" value={rab.ba_chronology} />
+              <Info label="Dampak" value={rab.ba_impact} />
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      {rab.ba_enabled && <RabPhotosCard rabId={rab.id} photos={rab.photos ?? []} editable={editable} />}
 
       <Card className="overflow-hidden rounded-xl border border-slate-200 shadow-xs">
         <CardHeader className="border-b bg-slate-50/80 px-4 py-3 sm:px-5">
@@ -269,7 +330,7 @@ function Info({ label, value }: { label: string; value?: string | null }) {
   return (
     <div className="flex gap-3">
       <span className="w-32 shrink-0 text-slate-500">{label}</span>
-      <span className="font-medium text-slate-800">{value || "-"}</span>
+      <span className="whitespace-pre-line font-medium text-slate-800">{value || "-"}</span>
     </div>
   );
 }

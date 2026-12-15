@@ -1,5 +1,5 @@
 import { axiosInstance } from "@/lib/axiosInstance";
-import type { Rab, RabListResult, RabMasterItem, RabMasterItemPayload, RabPayload, RabStatus } from "@/types/rab";
+import type { Rab, RabListResult, RabMasterItem, RabMasterItemPayload, RabPayload, RabPhoto, RabStatus } from "@/types/rab";
 
 interface ApiResponse<T> {
   success: boolean;
@@ -68,6 +68,26 @@ export const rabService = {
   async downloadPdf(id: string, accessToken: string): Promise<Blob> {
     const response = await axiosInstance.get(`/api/rab/${id}/print`, { headers: authHeaders(accessToken), responseType: "blob" });
     return response.data as Blob;
+  },
+
+  async uploadPhoto(id: string, file: File, caption: string, accessToken: string): Promise<RabPhoto> {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("caption", caption);
+    const response = await axiosInstance.post<ApiResponse<RabPhoto>>(`/api/rab/${id}/photos`, formData, {
+      // axiosInstance default-nya JSON; multipart membuat axios menambahkan boundary sendiri.
+      headers: { ...authHeaders(accessToken), "Content-Type": "multipart/form-data" },
+    });
+    return response.data.data;
+  },
+
+  async getPhotoBlob(id: string, photoId: number, accessToken: string): Promise<Blob> {
+    const response = await axiosInstance.get(`/api/rab/${id}/photos/${photoId}`, { headers: authHeaders(accessToken), responseType: "blob" });
+    return response.data as Blob;
+  },
+
+  async deletePhoto(id: string, photoId: number, accessToken: string): Promise<void> {
+    await axiosInstance.delete(`/api/rab/${id}/photos/${photoId}`, { headers: authHeaders(accessToken) });
   },
 
   async getMasterItems(accessToken: string, params: { search?: string; category?: string; active?: boolean } = {}): Promise<RabMasterItem[]> {

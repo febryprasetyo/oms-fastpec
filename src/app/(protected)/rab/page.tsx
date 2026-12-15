@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { RabStatusBadge } from "@/components/features/rab/RabStatusBadge";
 import { RejectRabDialog } from "@/components/features/rab/RejectRabDialog";
 import { useApproveRab, useDeleteRab, useDuplicateRab, useRabAuth, useRabs, useRejectRab } from "@/hook/useRab";
-import { RAB_STATUS_LABELS, RAB_WORK_TYPE_LABELS, formatRabDate, formatRupiah } from "@/lib/rab-format";
+import { RAB_STATUS_LABELS, RAB_DOCUMENT_TYPE_SHORT_LABELS, RAB_WORK_TYPE_LABELS, formatRabDate, formatRupiah } from "@/lib/rab-format";
 import { RAB_STATUSES, type Rab, type RabStatus } from "@/types/rab";
 
 const pageSize = 20;
@@ -145,7 +145,13 @@ export default function RabListPage() {
                 const editable = rab.status === "draft" || rab.status === "rejected";
                 return (
                   <TableRow key={rab.id}>
-                    <TableCell className="whitespace-nowrap font-medium">{rab.rab_no}</TableCell>
+                    <TableCell className="whitespace-nowrap font-medium">
+                      {rab.rab_no}
+                      <div className="text-xs font-normal text-muted-foreground">
+                        {RAB_DOCUMENT_TYPE_SHORT_LABELS[rab.document_type ?? "rab"]} · {(rab.company ?? "cmc").toUpperCase()}
+                        {rab.ba_enabled ? " · BA" : ""}
+                      </div>
+                    </TableCell>
                     <TableCell>
                       <div className="font-medium">{rab.title}</div>
                       <div className="text-xs text-muted-foreground">

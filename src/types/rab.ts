@@ -22,6 +22,46 @@ export interface RabMasterItem {
 
 export const RAB_ROUNDING_UNITS = [0, 1000, 10000, 100000, 1000000] as const;
 
+export const RAB_COMPANIES = ["cmc", "lbl"] as const;
+export type RabCompany = (typeof RAB_COMPANIES)[number];
+
+export const RAB_DOCUMENT_TYPES = ["rab", "penawaran"] as const;
+export type RabDocumentType = (typeof RAB_DOCUMENT_TYPES)[number];
+
+export interface RabBaDamage {
+  equipment: string;
+  tool_name: string;
+  status: string;
+}
+
+export interface RabPhoto {
+  id: number;
+  caption: string | null;
+  mime_type: string;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface RabDocumentFields {
+  company: RabCompany;
+  document_type: RabDocumentType;
+  letter_no: string | null;
+  letter_subject: string | null;
+  recipient: string | null;
+  letter_place: string | null;
+  letter_intro: string | null;
+  letter_terms: string | null;
+  report_id: number | null;
+  ba_enabled: boolean;
+  ba_no: string | null;
+  ba_date: string | null;
+  ba_station_name: string | null;
+  ba_location: string | null;
+  ba_damages: RabBaDamage[] | null;
+  ba_chronology: string | null;
+  ba_impact: string | null;
+}
+
 export interface RabItem {
   id?: number;
   master_item_id: number | null;
@@ -35,7 +75,7 @@ export interface RabItem {
   sort_order?: number;
 }
 
-export interface Rab {
+export interface Rab extends RabDocumentFields {
   id: string;
   rab_no: string;
   title: string;
@@ -69,9 +109,10 @@ export interface Rab {
   created_at: string;
   updated_at: string;
   items?: RabItem[];
+  photos?: RabPhoto[];
 }
 
-export interface RabPayload {
+export interface RabPayload extends RabDocumentFields {
   title: string;
   work_type: RabWorkType;
   station_id: number | null;
