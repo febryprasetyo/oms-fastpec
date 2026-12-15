@@ -29,10 +29,10 @@ export const RAB_STATUS_LABELS: Record<RabStatus, string> = {
   rejected: "Ditolak",
 };
 
-const rupiahFormatter = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const rupiahFormatter = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const numberFormatter = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 });
 
-/** "Rp 1.250.000" (non-breaking space normalised to a normal space). */
+/** "Rp 1.250.000", whole rupiah like the PDF (non-breaking space normalised to a normal space). */
 export const formatRupiah = (value: number | null | undefined) => rupiahFormatter.format(Number(value) || 0).replace(/ /g, " ");
 
 export const formatRabNumber = (value: number | null | undefined) => numberFormatter.format(Number(value) || 0);
@@ -54,17 +54,57 @@ const roundMoney = (value: number) => Math.round((Number(value) + Number.EPSILON
 
 export const calculateRabItemTotal = (volume: number, unitPrice: number) => roundMoney((Number(volume) || 0) * (Number(unitPrice) || 0));
 
+export const RAB_ROUNDING_LABELS: Record<number, string> = {
+  0: "Tanpa pembulatan",
+  1000: "Ke bawah, per ribu",
+  10000: "Ke bawah, per 10 ribu",
+  100000: "Ke bawah, per 100 ribu",
+  1000000: "Ke bawah, per juta",
+};
+
+/** A, B, ..., Z, AA ... (same as the PDF). */
+export function sectionLetter(index: number): string {
+  let n = index + 1;
+  let out = "";
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    out = String.fromCharCode(65 + r) + out;
+    n = Math.floor((n - 1) / 26);
+  }
+  return out;
+}
+
+/** Groups items by section in order of first appearance. */
+export function groupRabItemsBySection<T extends { section?: string | null }>(items: T[]): { title: string; items: T[] }[] {
+  const groups: { title: string; items: T[] }[] = [];
+  for (const item of items) {
+    const title = (item.section || "").trim() || "Lain-lain";
+    let group = groups.find((g) => g.title === title);
+    if (!group) {
+      group = { title, items: [] };
+      groups.push(group);
+    }
+    group.items.push(item);
+  }
+  return groups;
+}
+
 /** Mirrors the backend calculation (service-iot RabCalculator) for the live preview. */
 export function calculateRabTotals(
   items: { volume: number; unit_price: number }[],
   overheadPercent: number,
   discountAmount: number,
   taxPercent: number,
+  roundingUnit = 0,
+  locationCount = 1,
 ) {
   const subtotal = roundMoney(items.reduce((sum, item) => sum + calculateRabItemTotal(item.volume, item.unit_price), 0));
   const overhead_amount = roundMoney((subtotal * (Number(overheadPercent) || 0)) / 100);
   const dpp = Math.max(roundMoney(subtotal + overhead_amount - (Number(discountAmount) || 0)), 0);
   const tax_amount = roundMoney((dpp * (Number(taxPercent) || 0)) / 100);
   const grand_total = roundMoney(dpp + tax_amount);
-  return { subtotal, overhead_amount, tax_amount, grand_total };
+  const unit = Number(roundingUnit) || 0;
+  const rounded_total = unit > 0 ? Math.floor(grand_total / unit) * unit : grand_total;
+  const final_total = roundMoney(rounded_total * Math.max(1, Math.floor(Number(locationCount) || 1)));
+  return { subtotal, overhead_amount, tax_amount, grand_total, rounded_total, final_total };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateRabTotals, formatRabDate, formatRupiah } from "./rab-format";
+import { calculateRabTotals, formatRabDate, formatRupiah, groupRabItemsBySection, sectionLetter } from "./rab-format";
 
 describe("rab-format", () => {
   it("menghitung total sama seperti backend", () => {
@@ -13,7 +13,18 @@ describe("rab-format", () => {
         50_000,
         11,
       ),
-    ).toEqual({ subtotal: 2_500_000, overhead_amount: 250_000, tax_amount: 297_000, grand_total: 2_997_000 });
+    ).toEqual({ subtotal: 2_500_000, overhead_amount: 250_000, tax_amount: 297_000, grand_total: 2_997_000, rounded_total: 2_997_000, final_total: 2_997_000 });
+  });
+
+  it("membulatkan ke bawah dan mengalikan jumlah lokasi seperti RAB KLHK 17 lokasi", () => {
+    const totals = calculateRabTotals([{ volume: 1, unit_price: 819_861_344 }], 0, 0, 11, 1_000_000, 17);
+    expect(totals.rounded_total).toBe(910_000_000);
+    expect(totals.final_total).toBe(15_470_000_000);
+  });
+
+  it("mengelompokkan item per bagian sesuai urutan", () => {
+    expect(groupRabItemsBySection([{ section: "X" }, { section: "Y" }, { section: "X" }]).map((g) => g.title)).toEqual(["X", "Y"]);
+    expect([0, 25, 26].map(sectionLetter)).toEqual(["A", "Z", "AA"]);
   });
 
   it("tidak menghasilkan total negatif saat diskon melebihi jumlah", () => {

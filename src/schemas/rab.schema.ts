@@ -24,7 +24,16 @@ export const RabFormSchema = z.object({
   overhead_percent: numberInput("Overhead wajib diisi").pipe(z.number().min(0).max(100, "Maksimal 100%")),
   discount_amount: numberInput("Diskon wajib diisi").pipe(z.number().min(0, "Diskon tidak boleh negatif")),
   tax_percent: numberInput("PPN wajib diisi").pipe(z.number().min(0).max(100, "Maksimal 100%")),
-  items: z.array(RabItemFormSchema).min(1, "Tambahkan minimal satu item"),
+  rounding_unit: z.string(),
+  location_count: numberInput("Jumlah lokasi wajib diisi").pipe(z.number().int("Harus bilangan bulat").min(1, "Minimal 1 lokasi")),
+  sections: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1, "Judul bagian wajib diisi").max(255),
+        items: z.array(RabItemFormSchema).min(1, "Tambahkan minimal satu item di bagian ini"),
+      }),
+    )
+    .min(1, "Tambahkan minimal satu bagian"),
 });
 
 export type RabFormValues = z.input<typeof RabFormSchema>;

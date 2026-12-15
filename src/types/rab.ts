@@ -20,9 +20,12 @@ export interface RabMasterItem {
   updated_at?: string;
 }
 
+export const RAB_ROUNDING_UNITS = [0, 1000, 10000, 100000, 1000000] as const;
+
 export interface RabItem {
   id?: number;
   master_item_id: number | null;
+  section: string;
   category: RabCategory;
   description: string;
   volume: number;
@@ -50,6 +53,10 @@ export interface Rab {
   overhead_amount: number;
   tax_amount: number;
   grand_total: number;
+  rounding_unit: number;
+  rounded_total: number;
+  location_count: number;
+  final_total: number;
   status: RabStatus;
   created_by: number;
   created_by_name: string | null;
@@ -75,6 +82,8 @@ export interface RabPayload {
   overhead_percent: number;
   discount_amount: number;
   tax_percent: number;
+  rounding_unit: number;
+  location_count: number;
   items: Omit<RabItem, "id" | "total_price" | "sort_order">[];
 }
 

@@ -155,7 +155,7 @@ export default function RabListPage() {
                       </div>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{formatRabDate(rab.rab_date)}</TableCell>
-                    <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{formatRupiah(rab.grand_total)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">{formatRupiah(rab.final_total)}{rab.location_count > 1 && <div className="text-xs font-normal text-muted-foreground">{rab.location_count} lokasi</div>}</TableCell>
                     <TableCell className="whitespace-nowrap">{rab.created_by_name || rab.created_by_username || "-"}</TableCell>
                     <TableCell><RabStatusBadge status={rab.status} /></TableCell>
                     <TableCell>

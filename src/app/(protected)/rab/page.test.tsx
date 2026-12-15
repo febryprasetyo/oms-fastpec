@@ -25,6 +25,8 @@ const makeRab = (id: string, status: RabStatus): Rab =>
     station_name: null,
     rab_date: "2026-12-15",
     grand_total: 1_250_000,
+    final_total: 1_250_000,
+    location_count: 1,
     status,
     created_by_name: "Budi",
   }) as Rab;

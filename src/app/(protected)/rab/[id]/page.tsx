@@ -11,11 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RabStatusBadge } from "@/components/features/rab/RabStatusBadge";
 import { RejectRabDialog } from "@/components/features/rab/RejectRabDialog";
 import { useApproveRab, useDeleteRab, useDuplicateRab, useRab, useRabAuth, useRejectRab, useSubmitRab } from "@/hook/useRab";
-import { RAB_CATEGORY_LABELS, RAB_WORK_TYPE_LABELS, formatRabDate, formatRabNumber, formatRupiah } from "@/lib/rab-format";
+import { RAB_WORK_TYPE_LABELS, formatRabDate, formatRabNumber, formatRupiah, groupRabItemsBySection, sectionLetter } from "@/lib/rab-format";
 import { rabService } from "@/services/api/rab";
-import { RAB_CATEGORIES } from "@/types/rab";
-
-const ROMAN = ["I", "II", "III", "IV"];
 
 export default function RabDetailPage() {
   const router = useRouter();
@@ -36,7 +33,7 @@ export default function RabDetailPage() {
 
   const editable = rab.status === "draft" || rab.status === "rejected";
   const items = rab.items ?? [];
-  const groups = RAB_CATEGORIES.map((category) => ({ category, items: items.filter((item) => item.category === category) })).filter((group) => group.items.length);
+  const groups = groupRabItemsBySection(items);
 
   const run = async (action: () => Promise<unknown>, success: string) => {
     try {
@@ -165,7 +162,7 @@ export default function RabDetailPage() {
           <Info label="Tanggal" value={formatRabDate(rab.rab_date)} />
           <Info label="Klien / Instansi" value={rab.client_name} />
           <Info label="Stasiun" value={rab.station_name} />
-          <Info label="Lokasi" value={rab.location} />
+          <Info label="Lokasi" value={rab.location_count > 1 ? `${rab.location || "-"} (${rab.location_count} lokasi)` : rab.location} />
           <Info label="Dibuat oleh" value={rab.created_by_name || rab.created_by_username} />
           {rab.status === "approved" && (
             <Info label="Disetujui oleh" value={`${rab.approved_by_name || rab.approved_by_username || "-"} · ${formatRabDate(rab.approved_at)}`} />
@@ -182,33 +179,33 @@ export default function RabDetailPage() {
             <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="w-12 px-4 py-2">No</th>
-                <th className="px-2 py-2">Uraian</th>
-                <th className="w-24 px-2 py-2 text-right">Volume</th>
-                <th className="w-20 px-2 py-2">Satuan</th>
+                <th className="px-2 py-2">Nama Peralatan</th>
                 <th className="w-40 px-2 py-2 text-right">Harga Satuan</th>
-                <th className="w-40 px-4 py-2 text-right">Jumlah</th>
+                <th className="w-20 px-2 py-2 text-center">Jumlah</th>
+                <th className="w-20 px-2 py-2 text-center">Satuan</th>
+                <th className="w-40 px-4 py-2 text-right">Harga Total</th>
               </tr>
             </thead>
             <tbody>
               {groups.map((group, groupIndex) => (
-                <React.Fragment key={group.category}>
+                <React.Fragment key={group.title}>
                   <tr className="border-t bg-slate-50/60 font-semibold text-slate-800">
-                    <td className="px-4 py-2">{ROMAN[groupIndex]}</td>
-                    <td colSpan={5} className="px-2 py-2">{RAB_CATEGORY_LABELS[group.category]}</td>
+                    <td className="px-4 py-2">{sectionLetter(groupIndex)}.</td>
+                    <td colSpan={5} className="px-2 py-2">{group.title}</td>
                   </tr>
                   {group.items.map((item, index) => (
-                    <tr key={item.id ?? `${group.category}-${index}`} className="border-t">
+                    <tr key={item.id ?? `${group.title}-${index}`} className="border-t align-top">
                       <td className="px-4 py-2 text-slate-500">{index + 1}</td>
-                      <td className="px-2 py-2">{item.description}</td>
-                      <td className="px-2 py-2 text-right tabular-nums">{formatRabNumber(item.volume)}</td>
-                      <td className="px-2 py-2">{item.unit}</td>
+                      <td className="whitespace-pre-line px-2 py-2">{item.description}</td>
                       <td className="px-2 py-2 text-right tabular-nums">{formatRupiah(item.unit_price)}</td>
+                      <td className="px-2 py-2 text-center tabular-nums">{formatRabNumber(item.volume)}</td>
+                      <td className="px-2 py-2 text-center">{item.unit}</td>
                       <td className="px-4 py-2 text-right font-medium tabular-nums">{formatRupiah(item.total_price)}</td>
                     </tr>
                   ))}
                   <tr className="border-t text-slate-700">
                     <td />
-                    <td colSpan={4} className="px-2 py-2 font-medium">Sub jumlah {RAB_CATEGORY_LABELS[group.category]}</td>
+                    <td colSpan={4} className="px-2 py-2 font-medium">Sub jumlah bagian {sectionLetter(groupIndex)}</td>
                     <td className="px-4 py-2 text-right font-semibold tabular-nums">
                       {formatRupiah(group.items.reduce((sum, item) => sum + (item.total_price ?? 0), 0))}
                     </td>
@@ -235,13 +232,15 @@ export default function RabDetailPage() {
             <CardTitle className="text-sm font-bold text-slate-800">Ringkasan Biaya</CardTitle>
           </CardHeader>
           <CardContent className="space-y-1.5 p-4 text-sm sm:p-5">
-            <Row label="Jumlah" value={formatRupiah(rab.subtotal)} />
+            <Row label="Subtotal" value={formatRupiah(rab.subtotal)} />
             {rab.overhead_amount > 0 && <Row label={`Overhead (${formatRabNumber(rab.overhead_percent)}%)`} value={formatRupiah(rab.overhead_amount)} />}
             {rab.discount_amount > 0 && <Row label="Diskon" value={`- ${formatRupiah(rab.discount_amount)}`} />}
             <Row label={`PPN (${formatRabNumber(rab.tax_percent)}%)`} value={formatRupiah(rab.tax_amount)} />
+            <Row label="Jumlah Total" value={formatRupiah(rab.grand_total)} />
+            {rab.rounding_unit > 0 && <Row label="Pembulatan" value={formatRupiah(rab.rounded_total)} />}
             <div className="flex items-center justify-between border-t pt-2 text-base font-bold text-slate-900">
-              <span>Total</span>
-              <span className="tabular-nums">{formatRupiah(rab.grand_total)}</span>
+              <span>{rab.location_count > 1 ? `Total ${rab.location_count} Lokasi` : "Total"}</span>
+              <span className="tabular-nums">{formatRupiah(rab.final_total)}</span>
             </div>
           </CardContent>
         </Card>
